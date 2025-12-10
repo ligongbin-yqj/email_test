@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.jeecg.modules.demo.erpWarning.erpWarningRuleRecipients.mapper.ErpWarningRuleRecipientsMapper">
+
+    <select id="listForIds" resultType="java.lang.String">
+        select wc.user_name
+        from erp_warning_rule_recipients ewr
+        LEFT JOIN wechat_config wc ON ewr.recipient_id = wc.id
+        where wc.id in
+        <foreach item="item" collection="list" separator="," open="(" close=")" index="">
+            #{item}
+        </foreach>
+    </select>
+</mapper>

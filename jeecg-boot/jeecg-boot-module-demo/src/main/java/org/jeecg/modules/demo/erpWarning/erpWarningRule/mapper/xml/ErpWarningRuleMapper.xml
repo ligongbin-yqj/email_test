@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.jeecg.modules.demo.erpWarning.erpWarningRule.mapper.ErpWarningRuleMapper">
+
+    <select id="listPage" resultType="org.jeecg.modules.demo.erpWarning.erpWarningRule.vo.ErpWarningRuleVO">
+        SELECT a.id,
+               a.inventory_type,
+               a.rule_name,
+               a.products,
+               a.metric,
+               a.create_time,
+               a.update_time,
+               a.create_by,
+               a.recipient_id,
+               a.status,
+               (SELECT GROUP_CONCAT(DISTINCT c.user_name ORDER BY c.user_name SEPARATOR ',')
+                FROM erp_warning_rule_recipients b
+                         JOIN wechat_config c ON b.recipient_id = c.id
+                WHERE b.rule_id = a.id) AS recientNames
+        FROM erp_warning_rule a
+        WHERE del_flag = 0 and tenant_id = #{tenant}
+            <if test="ruleName != null and ruleName != ''">
+               and a.rule_name LIKE CONCAT('%',#{ruleName},'%')
+            </if>
+            <if test="inventoryType!= null and inventoryType!= ''">
+                and a.inventory_type = #{inventoryType}
+            </if>
+            <if test="status != null and status != ''">
+                and  a.status = #{status}
+            </if>
+            <if test="recipientId != null and recipientId != ''">
+                and EXISTS (
+                SELECT 1 FROM erp_warning_rule_recipients b
+                JOIN wechat_config c ON b.recipient_id = c.id
+                WHERE b.rule_id = a.id AND c.id = #{recipientId}
+                )
+        </if>
+        order by a.create_time desc
+    </select>
+</mapper>

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.jeecg.modules.demo.erpWarning.amzListingAsinSku.mapper.AmzListingAsinSkuMapper">
+
+    <select id="buildpage"
+            resultType="org.jeecg.modules.demo.erpWarning.amzListingAsinSku.entity.AmzListingAsinSkuVO">
+        SELECT isi.*,
+                CASE
+                WHEN ewrp.id IS NOT NULL THEN 1
+                    ELSE 0
+                END AS warn_status,
+                ase.selling_name as seller_name
+            FROM amz_listing_asin_sku isi
+             LEFT JOIN erp_warning_rule_products ewrp ON isi.id = ewrp.product_info_id
+            LEFT JOIN amz_seller ase ON isi.amz_seller_id = ase.id
+            WHERE isi.`status`='Active' and isi.tenant_id=#{tenantId}
+                <if test="amzSellerId != null">
+                    AND isi.amz_seller_id = #{amzSellerId}
+                </if>
+                <if test="sellerSku!= null">
+                    AND isi.seller_sku LIKE CONCAT('%', #{sellerSku}, '%')
+                </if>
+                <if test="asin1!= null">
+                    AND isi.asin1 LIKE CONCAT('%', #{asin1}, '%')
+                </if>
+                <if test="marketplaceId!= null">
+                    AND isi.marketplace_id = #{marketplaceId}
+                </if>
+            ORDER BY ewrp.id DESC;
+    </select>
+    <select id="getdetail"
+            resultType="org.jeecg.modules.demo.erpWarning.amzListingAsinSku.entity.AmzListingAsinSkuVO">
+        SELECT alfi.id,alfi.country_name market_name,ase.selling_name seller_name,alfi.asin1
+        FROM
+            amz_listing_asin_sku alfi
+                LEFT JOIN amz_seller ase ON alfi.amz_seller_id = ase.id
+        WHERE alfi.id = #{productInfoId}
+    </select>
+    <select id="selectNames" resultType="java.lang.String">
+        SELECT CONCAT(al.seller_sku,'(',ase.selling_name,'-',al.country_name,')') AS name
+        FROM
+            amz_listing_asin_sku al
+                LEFT JOIN amz_seller ase ON al.amz_seller_id = ase.ID
+        where
+            <foreach collection="ids" item="item" index="index" separator=" or ">
+                al.id = #{item}
+            </foreach>
+    </select>
+</mapper>

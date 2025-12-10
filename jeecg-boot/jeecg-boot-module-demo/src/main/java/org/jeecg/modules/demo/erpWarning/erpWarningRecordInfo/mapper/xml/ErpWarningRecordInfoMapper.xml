@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.jeecg.modules.demo.erpWarning.erpWarningRecordInfo.mapper.ErpWarningRecordInfoMapper">
+
+    <select id="listByRecordId"
+            resultType="org.jeecg.modules.demo.erpWarning.erpWarningRecordInfo.entity.ErpWarningRecordInfo">
+        SELECT ewr.`status`,wc.user_name as recientName
+        FROM
+            erp_warning_record_info ewr
+                LEFT JOIN wechat_config wc ON ewr.recient_id = wc.id
+        WHERE
+            ewr.record_id = #{id}
+            AND ewr.tenant_id = #{tenant}
+    </select>
+</mapper>

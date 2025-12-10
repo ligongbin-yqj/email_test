@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="org.jeecg.modules.demo.erpWarning.erpWarningRecord.mapper.ErpWarningRecordMapper">
+<!--
+
+    <resultMap id="resultMap" type="org.jeecg.modules.demo.erpWarning.erpWarningRecord.entity.ErpWarningRecordVO">
+        <id column="id" property="id"/>
+        <result column="record_id" property="recordId"/>
+        <result column="rule_id" property="ruleId"/>
+        <result column="inventory_type" property="inventoryType"/>
+
+        <discriminator javaType="java.lang.String" column="inventory_type">
+            <case value="amazon" resultMap="bAssociation"/>
+            <case value="local" resultMap="cAssociation"/>
+        </discriminator>
+    </resultMap>
+
+    <resultMap id="bAssociation" type="org.jeecg.modules.demo.erpWarning.erpWarningRecord.entity.ErpWarningRecordVO" extends="resultMap">
+        <association property="amzListingAsinSku" javaType="object" resultMap="amzListingAsinSkuMap"/>
+    </resultMap>
+
+    <resultMap id="cAssociation" type="org.jeecg.modules.demo.erpWarning.erpWarningRecord.entity.ErpWarningRecordVO" extends="resultMap">
+        <association property="invSupplierInventory" javaType="object" resultMap="invSupplierInventoryMap"/>
+    </resultMap>
+
+    <resultMap id="amzListingAsinSkuMap" type="org.jeecg.modules.demo.erpWarning.amzListingAsinSku.entity.AmzListingAsinSkuVO">
+        <id column="id" property="id"/>
+        <result column="selling_name" property="sellerName"/>
+        <result column="asin1" property="asin1"/>
+        <result column="market_name" property="marketName"/>
+    </resultMap>
+
+    &lt;!&ndash; C 表映射 &ndash;&gt;
+    <resultMap id="invSupplierInventoryMap" type="org.jeecg.modules.demo.erpWarning.invSupplierInventory.entity.InvSupplierInventory">
+        <id column="id" property="id"/>
+        <result column="sku_name" property="skuName"/>
+        <result column="seller_sku" property="sellerSku"/>
+    </resultMap>
+
+    &lt;!&ndash; 动态 SQL 查询 &ndash;&gt;
+    <select id="queryById" resultMap="resultMap">
+        SELECT ewr.id,ewr.inventory_type,isi.id,isi.seller_sku,isi.sku_name,amz.*
+        FROM
+            erp_warning_record ewr
+                LEFT JOIN inv_supplier_inventory isi ON ewr.product_info_id = isi.id
+                LEFT JOIN
+            (SELECT alfi.id,alfi.country_name market_name,ase.selling_name,alfi.asin1
+             FROM
+                 amz_listing_asin_sku alfi
+                     LEFT JOIN amz_seller ase ON alfi.amz_seller_id = ase.id) amz ON amz.id = ewr.product_info_id
+        WHERE ewr.id = #{id} and ewr.del_flag = 0 and ewr.tenant_id = #{tenant}
+    </select>
+-->
+
+    <select id="buildPageList"
+            resultType="org.jeecg.modules.demo.erpWarning.erpWarningRecord.entity.ErpWarningRecordVO">
+        SELECT
+        ewr.*,
+        rule.rule_name,rule.metric
+        FROM
+        erp_warning_record ewr
+        LEFT JOIN erp_warning_rule rule ON ewr.rule_id = rule.id
+        WHERE
+        ewr.tenant_id = #{tenantId} and ewr.del_flag = 0
+            <if test="ruleName != null and ruleName != ''">
+                AND rule.rule_name LIKE CONCAT('%', #{ruleName}, '%')
+            </if>
+            <if test="inventoryType != null and inventoryType != ''">
+                AND ewr.inventory_type = #{inventoryType}
+            </if>
+            <if test="status != null and status != ''">
+                AND ewr.status = #{status}
+            </if>
+            <if test="startTime != null and endTime != null">
+                AND ewr.trigger_time BETWEEN #{startTime} AND #{endTime}
+            </if>
+            <if test="productInfoKey != null and productInfoKey != ''">
+                AND (
+                EXISTS (
+                SELECT 1
+                FROM
+                inv_supplier_inventory isi
+                WHERE
+                ( isi.sku_name LIKE CONCAT('%', #{productInfoKey}, '%') OR isi.seller_sku LIKE CONCAT('%',
+                #{productInfoKey}, '%') )
+                AND ewr.product_info_id = isi.ID
+                )
+                OR EXISTS
+                ( SELECT 1
+                FROM amz_listing_asin_sku alas
+                WHERE alas.seller_sku LIKE CONCAT('%', #{productInfoKey}, '%')
+                AND ewr.product_info_id = alas.ID )
+                )
+            </if>
+        ORDER BY
+        ewr.trigger_time DESC
+    </select>
+
+</mapper>
